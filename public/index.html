@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voalc Vitals — Free open-source SEO checker</title>
+<meta name="description" content="Audit any page for on-page SEO, indexing, security headers and PageSpeed in one report. Free, open source, no account.">
+<meta property="og:title" content="Voalc Vitals — Free open-source SEO checker"><meta property="og:description" content="On-page, indexing and speed checks in one exportable report."><meta property="og:type" content="website">
+<meta name="theme-color" content="#0d1b2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1b2a'/%3E%3Cpath d='M4 17h6l3-7 4 14 3-7h8' fill='none' stroke='%2337d0c4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#0d1b2a;--ink2:#3c4a5c;--mut:#5b6879;--paper:#f2f5f9;--sf:#fff;--ln:#e0e6ee;--ac:#0f6e7a;--acs:#e3f2f3;--btn:#0d1b2a;--btnt:#fff;--p:#12805c;--w:#a8650b;--f:#c2362e;--ps:#e6f4ee;--ws:#fbf0de;--fs:#fbe8e6;--sh:0 1px 2px rgba(13,27,42,.06),0 8px 24px -12px rgba(13,27,42,.18);--r:14px;color-scheme:light}
+:root[data-t=dark]{--ink:#e8eef6;--ink2:#b4c0cf;--mut:#8c9aad;--paper:#09111b;--sf:#101b29;--ln:#1f2e41;--ac:#45d0c4;--acs:#0f2c33;--btn:#e8eef6;--btnt:#0d1b2a;--p:#3fcf99;--w:#f0b052;--f:#ff7d73;--ps:#0f2a22;--ws:#2c2210;--fs:#341715;--sh:0 1px 2px #0006;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.w{max-width:1040px;margin:auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px;border-radius:6px}
+button,input{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}.brand img,.brand svg{height:34px;width:auto;border-radius:9px}.brand img{height:46px;border-radius:0}:root[data-t=dark] .brand img{filter:invert(1)}
+.bt{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){border-color:var(--ac)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--btn);color:var(--btnt);border-color:var(--btn);padding:14px 26px;font-size:16px;border-radius:12px}.btn.pri:hover:not(:disabled){opacity:.9;border-color:var(--btn)}
+.hero{padding:44px 0 28px;max-width:760px}
+h1{font-size:clamp(34px,5.6vw,56px);line-height:1.04;letter-spacing:-.035em;margin:0 0 16px;font-weight:750}
+.lead{font-size:18px;color:var(--ink2);margin:0 0 28px;max-width:56ch}
+.scan{display:flex;gap:8px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:8px;box-shadow:var(--sh)}
+.scan:focus-within{border-color:var(--ac);box-shadow:0 0 0 4px var(--acs),var(--sh)}
+.scan input{flex:1;min-width:0;border:0;background:none;padding:12px 14px;font-size:17px;outline:0}
+.scan input::placeholder{color:var(--mut)}
+.pulse{display:block;width:100%;height:44px;margin-top:10px}.pulse path{fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+.busy .pulse path{opacity:1;stroke-dasharray:60 340;animation:beat 1.6s linear infinite}
+@keyframes beat{to{stroke-dashoffset:-400}}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0;min-height:22px}.hint.err{color:var(--f);font-weight:600}
+.about{display:grid;grid-template-columns:repeat(2,1fr);gap:0;margin:36px 0 8px;border-top:1px solid var(--ln)}
+.about div{padding:20px 24px 0 0}.about div+div{padding-left:24px;border-left:1px solid var(--ln)}.about h2{font-size:16px;margin:0 0 6px}.about p{margin:0;color:var(--ink2);font-size:15px}
+.band{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:26px 28px;box-shadow:var(--sh);margin-top:24px}
+.ringw{position:relative;width:132px;height:132px}.ring{width:100%;height:100%}
+.rt{fill:none;stroke:var(--ln);stroke-width:3.2}.rv{fill:none;stroke-width:3.2;stroke-linecap:round;transition:stroke-dasharray .9s cubic-bezier(.2,.7,.2,1)}
+.rv.pass{stroke:var(--p)}.rv.warn{stroke:var(--w)}.rv.fail{stroke:var(--f)}
+.rn{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:36px;font-weight:750;letter-spacing:-.03em;line-height:1}.rn small{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:0;margin-top:4px}
+.sum h2{margin:0;font-size:22px;letter-spacing:-.02em}.url{color:var(--mut);font-size:14px;word-break:break-all;margin:2px 0 14px}
+.cnt{display:flex;gap:22px;flex-wrap:wrap}.cnt b{font-size:26px;letter-spacing:-.02em;margin-right:6px}.cnt span{color:var(--ink2);font-size:14px}
+.act{display:flex;flex-direction:column;gap:8px}
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);display:flex;gap:6px;padding:12px 0;margin-top:8px}
+.nav a{padding:7px 14px;border-radius:99px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px}.nav a:hover{background:var(--acs);color:var(--ac)}
+.sec{margin:26px 0 0;scroll-margin-top:60px}.sec>h2{font-size:22px;letter-spacing:-.02em;margin:0 0 4px}.sec>p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.seg{display:inline-flex;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:3px;margin:8px 0 6px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink2)}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+.grp{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);margin-top:14px;box-shadow:var(--sh);overflow:hidden}
+.grp>h3{margin:0;padding:14px 20px;font-size:15px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between}.grp>h3 span{color:var(--mut);font-weight:500}
+.ck{display:grid;grid-template-columns:28px 1fr;gap:4px 14px;padding:14px 20px;border-top:1px solid var(--ln)}.grp>h3+.ck{border-top:0}
+.ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+.ic.pass{background:var(--ps);color:var(--p)}.ic.warn{background:var(--ws);color:var(--w)}.ic.fail{background:var(--fs);color:var(--f)}.ic.info{background:var(--acs);color:var(--ac)}
+.ck b{font-weight:650}.ck .st{font-size:12px;font-weight:700;margin-left:8px}.st.pass{color:var(--p)}.st.warn{color:var(--w)}.st.fail{color:var(--f)}.st.info{color:var(--ac)}
+.ck .v{grid-column:2;color:var(--mut);font-size:14px;word-break:break-word}
+.fix{grid-column:2;margin-top:6px;background:var(--paper);border-left:3px solid var(--ac);border-radius:6px;padding:8px 12px;font-size:14px;color:var(--ink2)}
+.empty{padding:26px 20px;text-align:center;color:var(--mut)}
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:22px 20px 8px}.gauges .ringw{width:96px;height:96px;margin:auto}.gauges .rn{font-size:26px}.gauges p{text-align:center;margin:8px 0 14px;font-size:14px;font-weight:600;color:var(--ink2)}
+.mets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--ln)}.mets div{padding:14px 20px;border-right:1px solid var(--ln)}.mets b{display:block;font-size:22px;letter-spacing:-.02em}.mets span{font-size:13px;color:var(--mut)}.mets em{font-style:normal;font-size:12px;font-weight:700;display:block}
+.sub{padding:16px 20px;border-top:1px solid var(--ln)}.sub h4{margin:0 0 8px;font-size:15px}.sub li,.sub div.i{font-size:14px;color:var(--ink2);margin:4px 0}.sub ul{margin:0;padding-left:18px}
+details.sub summary{cursor:pointer;font-weight:650;font-size:15px}
+.dr{display:flex;align-items:center;gap:24px;padding:20px}.dr b{font-size:44px;letter-spacing:-.03em;line-height:1}.dr .bar{flex:1;height:8px;background:var(--ln);border-radius:9px;overflow:hidden}.dr .bar i{display:block;height:100%;background:var(--ac)}
+.sk{height:120px;margin-top:14px;border-radius:var(--r);background:linear-gradient(90deg,var(--ln),var(--sf),var(--ln));background-size:200% 100%;animation:sh 1.4s infinite}@keyframes sh{to{background-position:-200% 0}}
+.msg{padding:20px;color:var(--ink2)}.msg .btn{margin-top:10px}
+footer{margin:56px 0 40px;padding-top:20px;border-top:1px solid var(--ln);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:14px}footer a{color:var(--ac)}
+dialog{border:1px solid var(--ln);border-radius:var(--r);background:var(--sf);color:var(--ink);padding:24px;width:min(460px,92vw);box-shadow:0 30px 80px -20px #0008}dialog::backdrop{background:#0d1b2a99}
+dialog h2{margin:0 0 4px}dialog label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}dialog input{width:100%;border:1px solid var(--ln);background:var(--paper);border-radius:10px;padding:10px 12px}
+dialog p{color:var(--mut);font-size:13px;margin:14px 0}.dr2{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--btn);color:var(--btnt);padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s}.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.band{grid-template-columns:1fr;justify-items:start}.act{flex-direction:row;flex-wrap:wrap}.about{grid-template-columns:1fr}.about div+div{border-left:0;padding-left:0;border-top:1px solid var(--ln);margin-top:16px}.gauges{grid-template-columns:repeat(2,1fr)}.scan{flex-direction:column}.btn.pri{justify-content:center}.dr{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>try{var t=localStorage.getItem('vv_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.t=t}catch(e){}</script>
+</head><body><div class="w">
+<header class="top"><div class="brand"><img id="appLogo" src="logo.png" alt="Voalc Vitals" onerror="this.outerHTML=document.getElementById('mark').innerHTML;document.getElementById('brandTxt').hidden=false"><span id="brandTxt" hidden>Voalc Vitals</span></div>
+<div class="bt"><button class="btn" id="theme" aria-label="Toggle dark mode">Theme</button><button class="btn" id="open">Settings</button></div></header>
+<template id="mark"><svg viewBox="0 0 32 32" height="34" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0d1b2a"/><path d="M4 17h6l3-7 4 14 3-7h8" fill="none" stroke="#37d0c4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+<main>
+<section class="hero" id="hero"><h1>See how healthy your page is for search.</h1>
+<p class="lead">Paste a URL and get on-page, indexing, security and speed checks in one report you can export. Free, open source, no account.</p>
+<form class="scan" id="form"><input id="url" type="text" inputmode="url" autocomplete="url" aria-label="Page URL" placeholder="example.com/page" required><button class="btn pri" id="go">Run audit</button></form>
+<svg class="pulse" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24h130l12-16 14 32 12-16h232" vector-effect="non-scaling-stroke"/></svg>
+<p class="hint" id="status" role="status" aria-live="polite"></p></section>
+<section class="about" id="about"><div><h2>Page and indexing</h2><p>Titles, headings, canonicals, robots.txt, sitemaps, redirects and structured data.</p></div><div><h2>Speed and quality</h2><p>Google PageSpeed scores and Core Web Vitals, with a plain list of what to fix.</p></div></section>
+<div id="out" aria-live="polite"></div></main>
+<footer><span>Voalc Vitals is free and MIT licensed. <a href="/bot">About VoalcVitalsBot</a></span><span><a href="https://github.com/voalc/vitals" rel="noopener">Source on GitHub</a></span></footer></div>
+<dialog id="dlg"><h2>Settings</h2><p style="margin:0">Stored only in this browser.</p>
+<label for="psiKey">Google PageSpeed API key (optional)</label><input id="psiKey" type="password" autocomplete="off">
+<label for="logo">Your logo for exported reports</label><input id="logo" type="file" accept="image/png,image/jpeg">
+<p>Your PageSpeed key goes straight from your browser to Google and is stored only in this browser. Use a restricted key.</p>
+<div class="dr2"><button class="btn" id="clear" type="button">Clear all</button><button class="btn" id="close" type="button">Cancel</button><button class="btn pri" id="save" type="button" style="padding:9px 18px;font-size:14px">Save settings</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),S=k=>{try{return localStorage.getItem(k)||''}catch{return ''}},W=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
+let st={audit:null,speed:null,dr:null,done:false,filter:'issues'},report=null;
+$('psiKey').value=S('vv_psi');['vv_ah','vv_ua'].forEach(k=>W(k,''));
+$('theme').onclick=()=>{const t=document.documentElement.dataset.t==='dark'?'light':'dark';document.documentElement.dataset.t=t;W('vv_theme',t)};
+$('open').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
+$('save').onclick=async()=>{W('vv_psi',$('psiKey').value.trim());const f=$('logo').files[0];
+ if(f){W('vv_logo',await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)}))}$('dlg').close();toast('Settings saved')};
+$('clear').onclick=()=>{['vv_psi','vv_logo'].forEach(k=>W(k,''));$('psiKey').value='';toast('Settings cleared')};
+
+const GROUPS={'Content':['title','meta','h1','headings','words','links'],'Indexing and crawling':['index','canonical','robots','robotsrule','sitemap','insitemap','hreflang','llms','aibots'],'Media and sharing':['alt','images','og','schema'],'Technical setup':['https','httpredirect','redirects','headers','viewport','lang']};
+const GL={pass:'✓',warn:'!',fail:'×',info:'i'},NAME={pass:'Passed',warn:'Improve',fail:'Fix',info:'Note'};
+const cls=v=>v>=90?'pass':v>=50?'warn':'fail';
+const ring=(v,c,sub='')=>`<div class="ringw"><svg class="ring" viewBox="0 0 36 36" role="img" aria-label="${v} out of 100"><circle class="rt" cx="18" cy="18" r="15.9155"/><circle class="rv ${c}" cx="18" cy="18" r="15.9155" transform="rotate(-90 18 18)" pathLength="100" stroke-dasharray="${v} 100"/></svg><div class="rn"><span>${v}</span>${sub?`<small>${sub}</small>`:''}</div></div>`;
+const md=t=>String(t||'').replace(/`/g,'');
+async function psi(url){
+ const q=new URLSearchParams({url,strategy:'mobile'});['performance','seo','accessibility','best-practices'].forEach(c=>q.append('category',c));
+ if(S('vv_psi'))q.set('key',S('vv_psi'));
+ const r=await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?'+q);const j=await r.json();
+ if(!r.ok)throw new Error(j.error?.message||'PageSpeed failed');
+ const L=j.lighthouseResult,a=L.audits,cat=k=>Math.round((L.categories[k]?.score||0)*100);
+ return{scores:{performance:cat('performance'),seo:cat('seo'),accessibility:cat('accessibility'),bestPractices:cat('best-practices')},
+  metrics:{FCP:a['first-contentful-paint'].displayValue,LCP:a['largest-contentful-paint'].displayValue,TBT:a['total-blocking-time'].displayValue,CLS:a['cumulative-layout-shift'].displayValue,SpeedIndex:a['speed-index'].displayValue},
+  passed:Object.values(a).filter(x=>x.score>=0.9&&['binary','numeric'].includes(x.scoreDisplayMode)).map(x=>x.title).slice(0,15),
+  improvements:Object.values(a).filter(x=>x.score!==null&&x.score<0.9&&x.details&&['opportunity','table'].includes(x.details.type)&&x.scoreDisplayMode!=='informative').sort((x,y)=>x.score-y.score).slice(0,8)
+   .map(x=>({title:md(x.title).replace(/[.\s]+$/,''),detail:md(x.displayValue||''),advice:md((x.description||'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')).split(' ').slice(0,30).join(' ')}))};
+}
+const LIM={FCP:[1.8,3],LCP:[2.5,4],TBT:[200,600],CLS:[.1,.25],SpeedIndex:[3.4,5.8]},LBL={FCP:'First paint',LCP:'Largest paint',TBT:'Blocking time',CLS:'Layout shift',SpeedIndex:'Speed index'};
+function rate(k,s){const n=parseFloat(String(s).replace(/[,\s\u00a0]/g,''));if(isNaN(n))return'';const v=/ms/.test(s)?n:k==='TBT'?n*1000:n,[g,p]=LIM[k];return v<=g?'pass':v<=p?'warn':'fail'}
+
+$('form').onsubmit=async e=>{
+ e.preventDefault();const url=$('url').value.trim();if(!url)return;
+ st={audit:null,speed:null,dr:null,done:false,filter:'issues'};report=null;$('about').hidden=true;
+ $('hero').classList.add('busy');$('go').disabled=true;$('status').className='hint';$('status').textContent='Checking the page, then PageSpeed. PageSpeed can take about 30 seconds.';
+ $('out').innerHTML='<div class="sk"></div><div class="sk"></div>';
+ const full=/^https?:/i.test(url)?url:'https://'+url;
+ const pa=fetch('/api/audit?url='+encodeURIComponent(url)).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);return j});
+ const ps=psi(full).then(v=>({v}),e=>({e:e.message}));
+ try{st.audit=await pa}catch(err){$('hero').classList.remove('busy');$('go').disabled=false;$('status').className='hint err';$('status').textContent='Could not audit that URL: '+err.message;$('out').innerHTML='';return}
+ $('hero').classList.remove('busy');$('go').disabled=false;$('status').textContent='Page checks done. Waiting on PageSpeed…';render();
+ const s=await ps;st.speed=s;st.done=true;
+ report={generator:'Voalc Vitals 0.1.0',...st.audit,pagespeed:s.v||{error:s.e}};
+ $('status').textContent='Audit complete.';render();
+};
+function score(c){const k=c.filter(x=>x.status!=='info');return k.length?Math.round(k.reduce((a,x)=>a+(x.status==='pass'?1:x.status==='warn'?.5:0),0)/k.length*100):0}
+function render(){
+ const a=st.audit,cn=s=>a.checks.filter(c=>c.status===s).length,sc=score(a.checks),f=cn('fail'),w=cn('warn');
+ const verdict=a.blocked?'Page could not be audited':sc>=85?'Healthy page':sc>=60?'Needs some work':'Needs attention';
+ let h=`<section class="band" id="top">${a.blocked?'':ring(sc,cls(sc),'on-page')}<div class="sum"><h2>${verdict}</h2>${a.blocked?`<p class="msg" role="alert">${esc(a.reason)}</p>`:''}<div class="url">${esc(a.url)}</div><div class="cnt"><span><b>${f}</b>to fix</span><span><b>${w}</b>to improve</span><span><b>${cn('pass')}</b>passed</span></div></div>
+ <div class="act"><button class="btn" id="pdf" ${st.done?'':'disabled'}>Export PDF</button><button class="btn" id="json" ${st.done?'':'disabled'}>Export JSON</button></div></section>
+ <nav class="nav" aria-label="Report sections"><a href="#checks">Checks</a><a href="#speed">Speed</a></nav>
+ <section class="sec" id="checks"><h2>Checks</h2><p>Issues come first. Each one says how to fix it.</p>
+ <div class="seg" role="group" aria-label="Filter checks">${[['issues','Issues'],['all','All'],['pass','Passed']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${st.filter===k}">${l}</button>`).join('')}</div>`;
+ const known=Object.values(GROUPS).flat(),groups={...GROUPS,Other:a.checks.filter(c=>!known.includes(c.id)).map(c=>c.id)},order={fail:0,warn:1,info:2,pass:3};
+ for(const[g,ids]of Object.entries(groups)){
+  const items=a.checks.filter(c=>ids.includes(c.id)).filter(c=>st.filter==='all'||(st.filter==='pass'?c.status==='pass':c.status!=='pass')).sort((x,y)=>order[x.status]-order[y.status]);
+  if(!items.length)continue;
+  h+=`<div class="grp"><h3>${g}<span>${items.length}</span></h3>${items.map(c=>`<div class="ck"><span class="ic ${c.status}" aria-hidden="true">${GL[c.status]}</span><div><b>${esc(c.label)}</b><span class="st ${c.status}">${NAME[c.status]}</span></div><div class="v">${esc(c.value)}</div>${c.status!=='pass'?`<div class="fix">${esc(c.tip)}</div>`:''}</div>`).join('')}</div>`}
+ if(!/class="grp"/.test(h))h+=`<div class="grp"><div class="empty">${st.filter==='issues'?'No issues found. Nice work.':'Nothing to show here.'}</div></div>`;
+ h+=`</section><section class="sec" id="speed"><h2>Speed and quality</h2><p>Google PageSpeed Insights, mobile.</p><div class="grp">`;
+ if(!st.speed)h+=`<div class="msg">Running PageSpeed…</div>`;else if(st.speed.e)h+=`<div class="msg">${esc(st.speed.e)}</div>`;else{const p=st.speed.v,nm={performance:'Performance',seo:'SEO',accessibility:'Accessibility',bestPractices:'Best practices'};
+  h+=`<div class="gauges">${Object.entries(p.scores).map(([k,v])=>`<div>${ring(v,cls(v))}<p>${nm[k]}</p></div>`).join('')}</div>
+  <div class="mets">${Object.entries(p.metrics).map(([k,v])=>{const r=rate(k,v);return`<div><span>${LBL[k]}</span><b>${esc(v)}</b>${r?`<em class="st ${r}" style="margin:0">${r==='pass'?'Good':r==='warn'?'Needs work':'Poor'}</em>`:''}</div>`}).join('')}</div>
+  <div class="sub"><h4>How to improve</h4>${p.improvements.length?`<ul>${p.improvements.map(i=>`<li><b>${esc(i.title)}</b>${i.detail?` (${esc(i.detail)})`:''}<br>${esc(i.advice)}…</li>`).join('')}</ul>`:'<div class="i">No major issues found.</div>'}</div>
+  <details class="sub"><summary>What went well (${p.passed.length})</summary><ul>${p.passed.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`}
+ h+=`</div></section>`;
+ $('out').innerHTML=h;
+ $('out').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render();$('checks').scrollIntoView({block:'nearest'})});
+ $('json').onclick=()=>dl('voalc-vitals-report.json',new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));$('pdf').onclick=makePdf;
+}
+const dl=(n,b)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()};
+const imgData=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r({d:src,w:i.width,h:i.height,f:/jpe?g/.test(src.slice(0,30))?'JPEG':'PNG'});i.onerror=()=>r(null);i.src=src});
+async function makePdf(){
+ if(!window.jspdf)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>no(toast('Could not load the PDF library'));document.head.appendChild(s)});
+ const {jsPDF}=window.jspdf,doc=new jsPDF(),pdfText=t=>String(t).replace(/[\u2192\u2794\u279c]/g,'->').replace(/\u2190/g,'<-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2713/g,'v').replace(/[^\x09\x0a\x20-\x7e\xa0-\xff\u2013\u2014\u2026\u2022]/g,'?'),M=15,col={pass:[18,128,92],warn:[168,101,11],fail:[194,54,46],info:[15,110,122]};let y=0;
+ const rawText=doc.text.bind(doc);doc.text=(t,...a)=>rawText(Array.isArray(t)?t.map(pdfText):pdfText(t),...a);
+ const app=await imgData('logo-white.png'),usr=await imgData(S('vv_logo'));
+ doc.setFillColor(13,27,42).rect(0,0,210,30,'F');
+ if(app){const h=14;doc.addImage(app.d,app.f,M,8,app.w/app.h*h,h)}else{doc.setDrawColor(55,208,196).setLineWidth(.9).lines([[6,0],[3,-7],[4,14],[3,-7],[8,0]],M,16)}
+ if(!app)doc.setTextColor(255).setFont(undefined,'bold').setFontSize(15).text('Voalc Vitals',M+30,19);
+ if(usr){const h=14,w=usr.w/usr.h*h;doc.setFillColor(255).roundedRect(210-M-w-4,6,w+8,h+4,2,2,'F');doc.addImage(usr.d,usr.f,210-M-w,8,w,h)}
+ y=44;doc.setTextColor(13,27,42).setFontSize(20).text('SEO report',M,y);y+=7;
+ doc.setFont(undefined,'normal').setFontSize(9).setTextColor(90).text(doc.splitTextToSize(`${report.url}  |  ${new Date(report.fetchedAt).toLocaleString()}`,180),M,y);y+=9;
+ if(report.blocked){doc.setFont(undefined,'bold').setFontSize(11).setTextColor(...col.fail).text('Page could not be audited',M,y+4);doc.setFont(undefined,'normal').setFontSize(9).setTextColor(90).text(doc.splitTextToSize(report.reason,180),M,y+10);y+=26}else{const sc=score(report.checks);doc.setFontSize(30).setFont(undefined,'bold').setTextColor(...col[cls(sc)]).text(String(sc),M,y+8);doc.setFontSize(10).setTextColor(90).setFont(undefined,'normal').text('on-page score',M+24,y+8);
+ ['fail','warn','pass'].forEach((s,i)=>doc.setTextColor(...col[s]).text(`${report.checks.filter(c=>c.status===s).length} ${NAME[s].toLowerCase()}`,90+i*35,y+8));y+=20;}
+ const need=n=>{if(y+n>textMax){doc.addPage();y=M}},textMax=282;
+ const head=t=>{need(14);doc.setTextColor(13,27,42).setFont(undefined,'bold').setFontSize(13).text(t,M,y);doc.setDrawColor(224,230,238).line(M,y+2,195,y+2);y+=8};
+ const row=(label,val,s,tip)=>{const v=doc.splitTextToSize(String(val),150),t=tip?doc.splitTextToSize('Fix: '+tip,150):[];need(6+(v.length+t.length)*4.5);
+  doc.setFillColor(...col[s]).roundedRect(M,y-3.5,16,5,1,1,'F');doc.setTextColor(255).setFontSize(7).setFont(undefined,'bold').text(NAME[s].toUpperCase(),M+8,y,{align:'center'});
+  doc.setTextColor(13,27,42).setFontSize(10).text(label,M+20,y);y+=4.5;doc.setFont(undefined,'normal').setFontSize(9).setTextColor(90).text(v,M+20,y);y+=v.length*4;
+  if(t.length){doc.setTextColor(...col.info).text(t,M+20,y);y+=t.length*4}y+=3};
+ const known=Object.values(GROUPS).flat();
+ for(const[g,ids]of Object.entries({...GROUPS,Other:report.checks.filter(c=>!known.includes(c.id)).map(c=>c.id)})){const it=report.checks.filter(c=>ids.includes(c.id));if(!it.length)continue;head(g);it.forEach(c=>row(c.label,c.value,c.status,c.status!=='pass'?c.tip:''))}
+ head('PageSpeed Insights (mobile)');const p=report.pagespeed;doc.setFont(undefined,'normal').setFontSize(10).setTextColor(60);
+ if(p.error)doc.text(p.error,M,y);else{doc.text(Object.entries(p.scores).map(([k,v])=>`${k}: ${v}`).join('   |   '),M,y);y+=6;doc.text(Object.entries(p.metrics).map(([k,v])=>`${k}: ${v}`).join('   |   '),M,y);y+=8;
+  p.improvements.forEach(i=>{const l=doc.splitTextToSize(pdfText(`- ${i.title}${i.detail?` (${i.detail})`:''}: ${i.advice}`),180);if(y+l.length*4.5>textMax){doc.addPage();y=M;head('PageSpeed Insights (continued)');doc.setFont(undefined,'normal').setTextColor(60)}doc.setFontSize(9).text(l,M,y);y+=l.length*4.5+1})}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8).setTextColor(130).text(`Generated by Voalc Vitals  |  Page ${i} of ${n}`,M,291)}
+ doc.save('voalc-vitals-report.pdf');
+}
+</script></body></html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoalcVitalsBot | Voalc Vitals</title>
+<meta name="description" content="What VoalcVitalsBot is, what it fetches, how to identify it and how to block it.">
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#f2f5f9;--ink:#0d1b2a;--mut:#4a5b6c;--ac:#0f6e7a;--ln:#d5dde6}
+@media(prefers-color-scheme:dark){:root{--bg:#09111b;--ink:#e8eef5;--mut:#9fb0c1;--ac:#37d0c4;--ln:#22313f}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 6px}
+code{background:rgba(127,127,127,.15);padding:1px 6px;border-radius:5px;font-size:.92em}
+pre{background:rgba(127,127,127,.15);padding:12px 14px;border-radius:8px;overflow:auto}
+a{color:var(--ac)}p,li{color:var(--ink)}.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">&larr; Voalc Vitals</a></p>
+<h1>VoalcVitalsBot</h1>
+<p class="mut">The crawler behind the free <a href="/">Voalc Vitals</a> SEO checker.</p>
+
+<h2>What it does</h2>
+<p>When a person types a web address into Voalc Vitals, VoalcVitalsBot fetches that one page and a few related files so the tool can report on titles, headings, indexability, redirects and similar SEO basics. It does not crawl a site, follow links to other pages, or run on a schedule. Every request is started by a person using the tool.</p>
+
+<h2>What it requests</h2>
+<ul>
+<li>the page the person entered (and any redirects it follows, up to 4 hops)</li>
+<li><code>/robots.txt</code>, <code>/sitemap.xml</code> (or the sitemap listed in robots.txt) and <code>/llms.txt</code> on the same site</li>
+<li>the same page over <code>http://</code>, to check the HTTP to HTTPS redirect</li>
+</ul>
+<p>An audit makes roughly 10 to 25 requests in total (hard limit: 40), reads at most about 1 MB of each response, and results are cached for 10 minutes. The tool also limits how often any one site can be audited per minute.</p>
+
+<h2>How to recognise it</h2>
+<p>User agent:</p>
+<pre>VoalcVitalsBot/0.1 (+https://vitals.voalc.com/bot)</pre>
+<p>Requests are cryptographically signed using Web Bot Auth (HTTP Message Signatures). The public key is published at <a href="/.well-known/http-message-signatures-directory"><code>/.well-known/http-message-signatures-directory</code></a>. Requests come from Cloudflare's network, so there is no fixed IP range to allow-list.</p>
+
+<h2>How to block it</h2>
+<p>Add this to your <code>robots.txt</code> and VoalcVitalsBot will not fetch the page:</p>
+<pre>User-agent: VoalcVitalsBot
+Disallow: /</pre>
+<p>Rules under <code>User-agent: *</code> are not applied, because each audit is requested by a person; rules naming VoalcVitalsBot are honored. You can also block the user agent in your firewall or WAF.</p>
+
+<h2>Contact</h2>
+<p>Questions or complaints: <a href="mailto:amalbenny@duck.com">amalb1883@voalc.com</a>. Source code: <a href="https://github.com/voalc/vitals" rel="noopener">github.com/voalc/vitals</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local `npm run dev:cf` (npm run keygen does this for you).
+WBA_PRIVATE_JWK='{"kty":"OKP","crv":"Ed25519","x":"...","d":"..."}'
+WBA_AGENT_URL='https://vitals.voalc.com'
