@@ -41,6 +41,86 @@ await test('blocks IP literals, private hosts and its own host', async () => {
 });
 await test('very long URLs are rejected', async () => { assert.match((await run('a.example/' + 'x'.repeat(3000))).body.error, /too long/); });
 
+// ---- Check-rule regressions (each one was a wrong or misleading result before) ----
+const pg = (head = '', body = '<h1>Hi</h1>') => `<!doctype html><html lang="en"><head><title>A reasonably long page title here</title>${head}</head><body>${body}</body></html>`;
+const row = (b, id) => b.checks.find((c) => c.id === id);
+const audited = async (routes, url = 'k.example') => { mockSite(routes); return (await run(url)).body; };
+
+await test('word count is not undercounted on minified HTML', async () => {
+  const body = '<h1>H</h1>' + Array.from({ length: 100 }, () => '<p>aa bb</p>').join('');
+  assert.equal(row(await audited({ 'https://k.example/': { body: pg('', body) } }), 'words').value, '201 words');
+});
+await test('meta names are case-insensitive; robots "none" and ROBOTS=noindex are noindex', async () => {
+  let b = await audited({ 'https://k.example/': { body: pg(`<meta name="Description" content="${'d'.repeat(100)}">`) } });
+  assert.equal(row(b, 'meta').status, 'pass');
+  for (const v of ['none', 'noindex, follow']) {
+    b = await audited({ 'https://k.example/': { body: pg(`<meta name="ROBOTS" content="${v}">`) } });
+    assert.equal(row(b, 'index').status, 'fail', v);
+  }
+  b = await audited({ 'https://k.example/': { body: pg() } });
+  assert.match(row(b, 'index').value, /meta robots: \(not set\)/);
+});
+await test('an HTML page at /robots.txt is not "found"; line count ignores blank lines', async () => {
+  let b = await audited({ 'https://k.example/': { body: pg() }, 'https://k.example/robots.txt': { body: pg() } });
+  assert.equal(row(b, 'robots').status, 'warn');
+  b = await audited({ 'https://k.example/': { body: pg() }, 'https://k.example/robots.txt': { body: 'User-agent: *\nAllow: /\n\n' } });
+  assert.equal(row(b, 'robots').value, 'Found (2 lines)');
+});
+await test('title comes from <head>, not an inline SVG', async () => {
+  const b = await audited({ 'https://k.example/': { body: '<html lang="en"><head></head><body><svg><title>Logo</title></svg><h1>x</h1></body></html>' } });
+  assert.equal(row(b, 'title').status, 'fail');
+});
+await test('Open Graph needs title, description and image; canonical must match the page', async () => {
+  let b = await audited({ 'https://k.example/': { body: pg('<meta property="og:title" content="t">') } });
+  assert.equal(row(b, 'og').status, 'warn'); assert.match(row(b, 'og').value, /og:description, og:image/);
+  b = await audited({ 'https://k.example/': { body: pg('<meta property="og:title" content="t"><meta property="og:description" content="d"><meta property="og:image" content="i"><link rel="canonical" href="/">') } });
+  assert.equal(row(b, 'og').status, 'pass'); assert.equal(row(b, 'canonical').status, 'pass');
+  b = await audited({ 'https://k.example/': { body: pg('<link rel="canonical" href="https://other.example/">') } });
+  assert.equal(row(b, 'canonical').status, 'warn');
+});
+await test('JSON-LD must parse; several H1s are a note; CSP/referrer via <meta> count', async () => {
+  let b = await audited({ 'https://k.example/': { body: pg('<script type="application/ld+json">{oops</script>') } });
+  assert.equal(row(b, 'schema').status, 'warn');
+  b = await audited({ 'https://k.example/': { body: pg('', '<h1>A</h1><h1>B</h1>') } });
+  assert.equal(row(b, 'h1').status, 'info');
+  b = await audited({ 'https://k.example/': { body: pg('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'"><meta name="referrer" content="origin">') } });
+  assert.match(row(b, 'headers').value, /^Missing: strict-transport-security, x-content-type-options$/);
+});
+await test('client-side-rendered shell is a note, not a content failure', async () => {
+  const b = await audited({ 'https://k.example/': { body: '<!doctype html><html lang="en"><head><title>An app with a long enough title</title></head><body><div id="root"></div><script src="/a.js"></script></body></html>' } });
+  assert.equal(row(b, 'words').status, 'info'); assert.equal(row(b, 'h1').status, 'info');
+});
+await test('links: www equals apex, #links are ignored; header images are not "below the fold"', async () => {
+  let b = await audited({ 'https://k.example/': { body: pg('', '<h1>x</h1><a href="https://www.k.example/a">A</a><a href="#top">Top</a>') } });
+  assert.match(row(b, 'links').value, /^1 internal, 0 external/);
+  const img = (n) => `<img src="/${n}.webp" width="10" height="10" alt="${n}">`;
+  b = await audited({ 'https://k.example/': { body: pg('', `<header>${img('a')}${img('b')}${img('c')}</header><h1>x</h1>`) } });
+  assert.equal(row(b, 'images').status, 'pass');
+});
+await test('sitemap: #fragment, &amp;, index children, http-only listing and huge sitemaps', async () => {
+  const urlset = (...l) => `<urlset>${l.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>`;
+  const home = { 'https://k.example/': { body: pg() } };
+  let b = await audited({ ...home, 'https://k.example/sitemap.xml': { body: urlset('https://k.example/') } }, 'https://k.example/#top');
+  assert.equal(row(b, 'insitemap').status, 'pass');
+  b = await audited({ 'https://k.example/?a=1&b=2': { body: pg() }, 'https://k.example/sitemap.xml': { body: urlset('https://k.example/?a=1&amp;b=2') } }, 'https://k.example/?a=1&b=2');
+  assert.equal(row(b, 'insitemap').status, 'pass');
+  const idx = `<sitemapindex>${[1, 2, 3].map((n) => `<sitemap><loc>https://k.example/s${n}.xml</loc></sitemap>`).join('')}</sitemapindex>`;
+  b = await audited({ ...home, 'https://k.example/sitemap.xml': { body: idx }, 'https://k.example/s1.xml': { body: urlset('https://k.example/a') }, 'https://k.example/s2.xml': { body: urlset('https://k.example/b') }, 'https://k.example/s3.xml': { body: urlset('https://k.example/') } });
+  assert.equal(row(b, 'insitemap').status, 'pass');
+  b = await audited({ ...home, 'https://k.example/sitemap.xml': { body: urlset('http://k.example/') } });
+  assert.equal(row(b, 'insitemap').status, 'warn'); assert.match(row(b, 'insitemap').value, /only as http/);
+  b = await audited({ ...home, 'https://k.example/sitemap.xml': { body: urlset(...Array.from({ length: 5100 }, (_, i) => `https://k.example/p${i}`)) } });
+  assert.equal(row(b, 'insitemap').status, 'info'); assert.match(row(b, 'insitemap').value, /inconclusive/);
+});
+await test('HTTP→HTTPS redirect: 301 passes, 302 or two hops warn, none fails', async () => {
+  const home = { 'https://k.example/': { body: pg() } };
+  const r301 = { 'http://k.example/': { status: 301, headers: { location: 'https://k.example/' } } };
+  assert.equal(row(await audited({ ...home, ...r301 }), 'httpredirect').status, 'pass');
+  assert.equal(row(await audited({ ...home, 'http://k.example/': { status: 302, headers: { location: 'https://k.example/' } } }), 'httpredirect').status, 'warn');
+  assert.equal(row(await audited({ ...home, 'http://k.example/': { status: 301, headers: { location: 'https://www.k.example/' } }, 'https://www.k.example/': { status: 301, headers: { location: 'https://k.example/' } } }), 'httpredirect').status, 'warn');
+  assert.equal(row(await audited({ ...home, 'http://k.example/': { body: pg() } }), 'httpredirect').status, 'fail');
+});
+
 // ---- Web Bot Auth: verify signatures with the public key ----
 const gen = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
 const jwk = await crypto.subtle.exportKey('jwk', gen.privateKey);
